@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  backend:
+    build: .
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=ai_health_assistant
+      - DB_USER=health_user
+      - DB_PASSWORD=health_password
+      - JWT_SECRET=your_production_jwt_secret
+    depends_on:
+      - db
+    networks:
+      - health-network
+
+  db:
+    image: postgres:13
+    environment:
+      - POSTGRES_DB=ai_health_assistant
+      - POSTGRES_USER=health_user
+      - POSTGRES_PASSWORD=health_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - health-network
+
+  frontend:
+    build: ./client
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - health-network
+
+volumes:
+  postgres_data:
+
+networks:
+  health-network:
+    driver: bridge

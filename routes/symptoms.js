@@ -1,5 +1,6 @@
 const express = require('express');
-const { analyzeSymptoms, generateFollowUpQuestions } = require('../modules/nlp');
+const { analyzeSymptoms, generateFollowUpQuestions, integrateWithMLService } = require('../modules/nlp');
+const { authenticateToken } = require('../middleware/security');
 
 const router = express.Router();
 
@@ -12,7 +13,7 @@ router.get('/', (req, res) => {
   res.json(symptomsHistory);
 });
 
-// Report new symptoms
+// Report new symptoms (public endpoint for demo purposes)
 router.post('/', async (req, res) => {
   const { description, severity = 5, durationHours = 24 } = req.body;
 
@@ -24,8 +25,9 @@ router.post('/', async (req, res) => {
     // Use a default user ID for testing
     const defaultUserId = 1;
 
-    // Analyze symptoms with NLP
+    // Analyze symptoms with enhanced NLP
     const analysis = analyzeSymptoms(description);
+    const enhancedAnalysis = integrateWithMLService(description, analysis);
     const followUpQuestions = generateFollowUpQuestions(analysis.detectedSymptoms);
 
     // Create symptom record
@@ -55,8 +57,11 @@ router.post('/', async (req, res) => {
 
     res.status(201).json({
       symptom: newSymptom,
-      analysis,
-      followUpQuestions
+      analysis: enhancedAnalysis,
+      followUpQuestions,
+      specialties: enhancedAnalysis.specialties || [],
+      urgencyLevel: enhancedAnalysis.urgencyLevel || 'low',
+      recommendedSpecialties: enhancedAnalysis.recommendedSpecialties || ['general']
     });
   } catch (error) {
     console.error(error);

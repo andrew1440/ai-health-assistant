@@ -1,113 +1,75 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './App.css';
+import SymptomAnalyzer from './components/SymptomAnalyzer';
+import ImageAnalyzer from './components/ImageAnalyzer';
+import MonitoringDashboard from './components/MonitoringDashboard';
+import TreatmentRecommender from './components/TreatmentRecommender';
 
 function App() {
-  const [symptoms, setSymptoms] = useState('');
-  const [analysis, setAnalysis] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState('symptoms');
+  const [isConnected, setIsConnected] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!symptoms.trim()) {
-      setError('Please describe your symptoms');
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-
-    try {
-      const response = await fetch('http://localhost:3001/api/symptoms', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          description: symptoms,
-          severity: 5, // Default severity
-          durationHours: 24 // Default duration
-        })
+  useEffect(() => {
+    // Check backend connection
+    fetch('http://localhost:3001/')
+      .then(response => response.json())
+      .then(data => {
+        console.log('Backend connected:', data);
+        setIsConnected(true);
+      })
+      .catch(error => {
+        console.error('Backend connection failed:', error);
+        setIsConnected(false);
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to analyze symptoms');
-      }
-
-      const data = await response.json();
-      setAnalysis(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, []);
 
   return (
     <div className="App">
       <header className="App-header">
-        <h1>AI Health Assistant</h1>
-        <p>Describe your symptoms for personalized health advice</p>
+        <h1>🩺 AI Medical Diagnosis System</h1>
+        <div className={`connection-status ${isConnected ? 'connected' : 'disconnected'}`}>
+          {isConnected ? '✅ Backend Connected' : '❌ Backend Disconnected'}
+        </div>
       </header>
 
-      <main className="container">
-        <form onSubmit={handleSubmit} className="symptom-form">
-          <div className="form-group">
-            <label htmlFor="symptoms">Symptoms:</label>
-            <textarea
-              id="symptoms"
-              value={symptoms}
-              onChange={(e) => setSymptoms(e.target.value)}
-              placeholder="Describe your symptoms (e.g., I have a headache and feel tired)"
-              rows="4"
-              required
-            />
-          </div>
-          <button type="submit" disabled={loading}>
-            {loading ? 'Analyzing...' : 'Get Health Advice'}
-          </button>
-        </form>
+      <nav className="App-navigation">
+        <button
+          className={activeTab === 'symptoms' ? 'active' : ''}
+          onClick={() => setActiveTab('symptoms')}
+        >
+          Symptom Analysis
+        </button>
+        <button
+          className={activeTab === 'images' ? 'active' : ''}
+          onClick={() => setActiveTab('images')}
+        >
+          Image Analysis
+        </button>
+        <button
+          className={activeTab === 'monitoring' ? 'active' : ''}
+          onClick={() => setActiveTab('monitoring')}
+        >
+          Real-time Monitoring
+        </button>
+        <button
+          className={activeTab === 'treatment' ? 'active' : ''}
+          onClick={() => setActiveTab('treatment')}
+        >
+          Treatment Plans
+        </button>
+      </nav>
 
-        {error && <div className="error">{error}</div>}
-
-        {analysis && (
-          <div className="results">
-            <h2>Analysis Results</h2>
-            <div className="detected-symptoms">
-              <h3>Detected Symptoms:</h3>
-              <ul>
-                {analysis.analysis.detectedSymptoms.map((symptom, index) => (
-                  <li key={index}>{symptom}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="advice">
-              <h3>Health Advice:</h3>
-              {analysis.analysis.advice.map((advice, index) => (
-                <p key={index}>{advice}</p>
-              ))}
-            </div>
-
-            {analysis.analysis.needsProfessional && (
-              <div className="warning">
-                <strong>⚠️ Please consult a healthcare professional for proper diagnosis.</strong>
-              </div>
-            )}
-
-            {analysis.followUpQuestions.length > 0 && (
-              <div className="follow-up">
-                <h3>Follow-up Questions:</h3>
-                <ul>
-                  {analysis.followUpQuestions.map((question, index) => (
-                    <li key={index}>{question}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
+      <main className="App-main">
+        {activeTab === 'symptoms' && <SymptomAnalyzer />}
+        {activeTab === 'images' && <ImageAnalyzer />}
+        {activeTab === 'monitoring' && <MonitoringDashboard />}
+        {activeTab === 'treatment' && <TreatmentRecommender />}
       </main>
+
+      <footer className="App-footer">
+        <p>AI-Based Medical Diagnosis System - Multi-Specialty Healthcare Assistant</p>
+        <p>Features: Radiology • Pathology • Cardiology • Real-time Monitoring • Treatment Planning</p>
+      </footer>
     </div>
   );
 }
